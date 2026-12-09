@@ -4515,11 +4515,14 @@ static id<SWKTestConfiguration> kConfiguration;
         break;
     }
 
-    TEST_ASSERT_DELAY_COMPLETION(kImplicitPaywallPresentationDelay, ^{});
-
-    TEST_ASSERT_VALUE_COMPLETION(restoredValueHolder.description, ^{});
-    TEST_ASSERT_VALUE_COMPLETION(restoreStartEventHolder.description, ^{});
-    TEST_ASSERT_VALUE_COMPLETION(restoreFailEventHolder.description, ^{});
+    // One after another: the runner numbers assertions in the order they arrive.
+    TEST_ASSERT_DELAY_COMPLETION(kImplicitPaywallPresentationDelay, (^{
+      TEST_ASSERT_VALUE_COMPLETION(restoredValueHolder.description, (^{
+        TEST_ASSERT_VALUE_COMPLETION(restoreStartEventHolder.description, (^{
+          TEST_ASSERT_VALUE_COMPLETION(restoreFailEventHolder.description, ^{});
+        }));
+      }));
+    }));
   }];
 }
 
@@ -4634,9 +4637,12 @@ static id<SWKTestConfiguration> kConfiguration;
           break;
       }
 
-      TEST_ASSERT_VALUE_COMPLETION(restoredResultValueHolder.description, ^{});
-      TEST_ASSERT_VALUE_COMPLETION(restoreStartEventHolder.description, ^{});
-      TEST_ASSERT_VALUE_COMPLETION(restoreCompleteEventHolder.description, ^{});
+      // One after another: the runner numbers assertions in the order they arrive.
+      TEST_ASSERT_VALUE_COMPLETION(restoredResultValueHolder.description, (^{
+        TEST_ASSERT_VALUE_COMPLETION(restoreStartEventHolder.description, (^{
+          TEST_ASSERT_VALUE_COMPLETION(restoreCompleteEventHolder.description, ^{});
+        }));
+      }));
     }];
   }];
 }
