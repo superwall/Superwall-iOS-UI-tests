@@ -79,6 +79,14 @@ Then re-record the screen references, since the paywall changed. `TEST_RUNNER_SW
 to the network for a run. `TEST_RUNNER_SWK_FIXTURES_LOG=<path>` logs every request that wasn't
 answered from `Fixtures/`.
 
+The products test mode shows (test 182) are the exception. The dev backend's subscriptions API
+doesn't know the test apps' API keys, so recording as above would save its "invalid API key" answer.
+Record them from production instead, after changing the app's products or entitlements:
+
+```bash
+scripts/record-test-mode-products.sh
+```
+
 ## Known SDK issues
 
 If a test fails because of SDK behaviour, not the test, add it to `KnownIssue` in

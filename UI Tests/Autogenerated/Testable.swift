@@ -187,6 +187,7 @@ import Foundation
   func test179() async throws
   func test180() async throws
   func test181() async throws
+  func test182() async throws
 
   @objc optional func testOptions0() -> TestOptions
   @objc optional func testOptions1() -> TestOptions
@@ -370,6 +371,7 @@ import Foundation
   @objc optional func testOptions179() -> TestOptions
   @objc optional func testOptions180() -> TestOptions
   @objc optional func testOptions181() -> TestOptions
+  @objc optional func testOptions182() -> TestOptions
 }
 
 extension RootViewController {
@@ -558,6 +560,7 @@ extension RootViewController {
         case 179: return testable.testOptions179?()
         case 180: return testable.testOptions180?()
         case 181: return testable.testOptions181?()
+        case 182: return testable.testOptions182?()
         default:
           fatalError("Test options have not been defined.")
       }
@@ -756,6 +759,7 @@ extension RootViewController {
       case 179: try await testable.test179()
       case 180: try await testable.test180()
       case 181: try await testable.test181()
+      case 182: try await testable.test182()
       default:
         fatalError("Test has not been defined above.")
     }

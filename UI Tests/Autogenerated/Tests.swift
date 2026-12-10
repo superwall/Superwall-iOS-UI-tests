@@ -730,3 +730,7 @@ class Automated_UI_Testing_test181: Automated_UI_Testing {
   func test181() async throws { try await performSDKTest(number: 181) }
 }
 
+class Automated_UI_Testing_test182: Automated_UI_Testing {
+  func test182() async throws { try await performSDKTest(number: 182) }
+}
+
