@@ -6409,6 +6409,74 @@ final class UITests_Swift: NSObject, Testable {
     await assert(value: LandscapeViewController.appOrientation, after: 2)
   }
 
+  /// Test 182: In test mode a purchase is simulated in Superwall's own drawer, without StoreKit or
+  /// the purchase controller. The user is unsubscribed until they confirm it there, and subscribed
+  /// afterwards.
+  func testOptions182() -> TestOptions {
+    let options = SuperwallOptions()
+    options.testModeBehavior = .always
+    return TestOptions(options: options)
+  }
+  func test182() async throws {
+    // Create Superwall delegate
+    let delegate = Configuration.MockSuperwallDelegate()
+    holdStrongly(delegate)
+
+    // Set delegate
+    Superwall.shared.delegate = delegate
+
+    // Create value handlers
+    let modalCloseEventHolder = ValueDescriptionHolder()
+    modalCloseEventHolder.stringValue = "No"
+    let transactionCompleteEventHolder = ValueDescriptionHolder()
+    transactionCompleteEventHolder.stringValue = "No"
+
+    // Respond to Superwall placements
+    delegate.handleSuperwallEvent { eventInfo in
+      switch eventInfo.event {
+      case .testModeModalClose:
+        modalCloseEventHolder.intValue += 1
+        modalCloseEventHolder.stringValue = "Yes"
+      case let .transactionComplete(_, product, _, _):
+        transactionCompleteEventHolder.intValue += 1
+        transactionCompleteEventHolder.stringValue = product.productIdentifier
+      default:
+        return
+      }
+    }
+
+    // Close the test mode sheet shown at launch, leaving every entitlement inactive
+    await tap("OK")
+
+    // Assert the sheet reported closing
+    await assert(value: modalCloseEventHolder.description, after: 3)
+
+    Superwall.shared.register(placement: "present_data")
+
+    // Assert that paywall appears
+    await assert(after: Constants.paywallPresentationDelay)
+
+    // Purchase on the paywall
+    await tap("Purchase Primary")
+
+    // Assert that the test mode purchase drawer appears over the paywall
+    await assert(after: Constants.paywallPresentationDelay)
+
+    // Confirm the simulated purchase
+    await tap("Confirm Purchase")
+
+    // Assert the paywall has disappeared
+    await assert(after: Constants.paywallPresentationDelay)
+
+    // Assert .transactionComplete has been called once
+    await assert(value: transactionCompleteEventHolder.description)
+
+    Superwall.shared.register(placement: "campaign_trigger")
+
+    // Make sure paywall isn't presented
+    await assert(after: Constants.paywallPresentationDelay)
+  }
+
   // TODO: The loading of the paywall doesn't always match up. Need to disable animations.
 //  /// Assert exit/refresh shows up if paywall.js isn't installed on page. Tap close button.
 //  func test73() async throws {

@@ -97,6 +97,9 @@ WebKit loads pages out of `URLProtocol`'s reach. Anything not recorded falls bac
 - `TEST_RUNNER_SWK_FIXTURES=off` goes to the network as before.
 - `TEST_RUNNER_SWK_FIXTURES_LOG=<path>` logs every request that went to the network.
 - The "Bundle fixtures" build phase copies `Fixtures/` into the app for remote runners.
+- Test mode's products (`subscriptions-api.superwall.dev/.../v1/products`, test 182) can't be
+  recorded that way: the dev subscriptions API doesn't know the test apps' API keys. Record them
+  from production with `scripts/record-test-mode-products.sh`.
 
 ### Assertions
 `assert(after:)` waits until the screen has changed and settled (`AdaptiveWait`), falling back to the

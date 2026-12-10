@@ -5401,6 +5401,78 @@ static id<SWKTestConfiguration> kConfiguration;
   }];
 }
 
+/// Test 182: In test mode a purchase is simulated in Superwall's own drawer, without StoreKit or
+/// the purchase controller. The user is unsubscribed until they confirm it there, and subscribed
+/// afterwards.
+- (SWKTestOptions *)testOptions182 {
+  SWKSuperwallOptions *options = [[SWKSuperwallOptions alloc] init];
+  options.testModeBehavior = SWKTestModeBehaviorAlways;
+  return [SWKTestOptions testOptionsWithOptions:options];
+}
+- (void)test182WithCompletionHandler:(void (^ _Nonnull)(NSError * _Nullable))completionHandler {
+  TEST_START_NUM_ASSERTS(6)
+
+  // Create Superwall delegate
+  SWKMockSuperwallDelegate *delegate = [[SWKMockSuperwallDelegate alloc] init];
+  [self holdStrongly:delegate];
+
+  // Set delegate
+  [Superwall sharedInstance].delegate = delegate;
+
+  // Create value handlers
+  SWKValueDescriptionHolder *modalCloseEventHolder = [SWKValueDescriptionHolder new];
+  modalCloseEventHolder.stringValue = @"No";
+  SWKValueDescriptionHolder *transactionCompleteEventHolder = [SWKValueDescriptionHolder new];
+  transactionCompleteEventHolder.stringValue = @"No";
+
+  // Respond to Superwall events
+  [delegate handleSuperwallEvent:^(SWKSuperwallEventInfo *eventInfo) {
+    switch (eventInfo.event) {
+      case SWKSuperwallEventTestModeModalClose:
+        modalCloseEventHolder.intValue += 1;
+        modalCloseEventHolder.stringValue = @"Yes";
+        break;
+      case SWKSuperwallEventTransactionComplete:
+        transactionCompleteEventHolder.intValue += 1;
+        transactionCompleteEventHolder.stringValue = eventInfo.params[@"product_id"];
+        break;
+      default:
+        break;
+    }
+  }];
+
+  // Close the test mode sheet shown at launch, leaving every entitlement inactive
+  [weakSelf tapElement:@"OK"];
+
+  // Assert the sheet reported closing
+  TEST_ASSERT_DELAY_VALUE_COMPLETION(3, modalCloseEventHolder.description, (^{
+    [[Superwall sharedInstance] registerWithPlacement:@"present_data"];
+
+    // Assert that paywall appears
+    TEST_ASSERT_DELAY_COMPLETION(kPaywallPresentationDelay, (^{
+      // Purchase on the paywall
+      [weakSelf tapElement:@"Purchase Primary"];
+
+      // Assert that the test mode purchase drawer appears over the paywall
+      TEST_ASSERT_DELAY_COMPLETION(kPaywallPresentationDelay, (^{
+        // Confirm the simulated purchase
+        [weakSelf tapElement:@"Confirm Purchase"];
+
+        // Assert the paywall has disappeared
+        TEST_ASSERT_DELAY_COMPLETION(kPaywallPresentationDelay, (^{
+          // Assert .transactionComplete has been called once
+          TEST_ASSERT_VALUE_COMPLETION(transactionCompleteEventHolder.description, (^{
+            [[Superwall sharedInstance] registerWithPlacement:@"campaign_trigger"];
+
+            // Make sure paywall isn't presented
+            TEST_ASSERT_DELAY_COMPLETION(kPaywallPresentationDelay, (^{}));
+          }))
+        }))
+      }))
+    }))
+  }))
+}
+
 /// Assert survey is displayed after tapping exit button to dismiss a paywall presented by `getPaywall`.
 //- (void)test73WithCompletionHandler:(void (^ _Nonnull)(NSError * _Nullable))completionHandler {
 //  TEST_START_NUM_ASSERTS(2)
